@@ -14,6 +14,12 @@
 - **Technical Asset:** Above-the-fold content blocks, text frames, and main editorial layout matrices are bounded by explicitly defined layout nodes, preserving structural integrity.
 - **Impact:** Elements remain locked in place as secondary features stream in, protecting users from accidental layout shifts and providing a polished visual experience.
 
+### Finding G3: Resilient Mobile Structural Breakpoint Layout Stability
+
+- **Observation:** The Cumulative Layout Shift (CLS) on mobile retains an excellent green score of 0.028, remaining safely below the critical 0.1 layout shift penalty threshold across all three test profiles.
+- **Technical Asset:** The front-end application container enforces robust structural single-column grid constraints that collapse multi-column desktop blocks instantly for smaller device breakpoints.
+- **Impact:** Prevents mid-scroll layout jumps or asynchronous image container recalculations as large dynamic advertisement placeholders render over erratic network connections.
+
 ## Inefficiencies & Bottlenecks (Corrective Findings)
 
 ### Finding C1: Speed Index Progress Delays via Excessive Ad Script Evaluation
@@ -21,6 +27,7 @@
 - **Observation:** Speed Index settles in a critical red zone at 4.4 seconds.
 - **The Cause:** The browser thread spends 1,215 ms purely parsing and executing scripts. The main thread is heavily bottlenecked by loading 140 individual operational JavaScript targets (totaling 5.29 MB uncompressed) to pull real-time programmatic display ad networks that block visual rendering queues.
 - **Remediation:** Code-split core package modules, use **defer** or **async** tags to deprioritize ad wrapper initialization, and use a Tag Manager to defer programmatic script insertion until above-the-fold layout content has rendered.
+
 - **Prioritization (RICE):**
   - **Reach:** 10 (Applies globally across the core homepage templates and site scripts)
   - **Impact:** 3.0 (Addresses a critical red-zone performance failure)
@@ -55,6 +62,7 @@ googletag.cmd.push(function () {
 - **Observation:** Large byte loads lengthen overall Largest Contentful Paint (LCP) performance markers.
 - **The Cause:** Source image assets are served at full editorial resolutions far higher than their layout containers require. For instance, _img.img-responsive_ targets transfer a 688x378 pixel raw canvas object, only to be instantaneously downscaled to a 557x306 pixel layout box profile.
 - **Remediation:** Implement responsive source declarations (`srcset` / `<picture>`) matching the standard front-end grid container layout breaks to eliminate unnecessary downscaling work.
+
 - **Prioritization (RICE):**
   - **Reach:** 5 (Concentrated heavily on core dynamic article layouts and feeds)
   - **Impact:** 2.0 (Directly impacts visual metrics and byte weight)
@@ -67,6 +75,7 @@ googletag.cmd.push(function () {
 - **Observation:** Network pipelines handle an inflated image footprint of 5.35 MB across 78 distinct graphical files.
 - **The Cause:** Editorial header graphics, thumbnail components, and article media items are delivered via legacy PNG and JPEG compression profiles instead of modernized delivery configurations.
 - **Remediation:** Automate asset pipeline conversion to serve modern container structures such as WebP or AVIF, cutting data requirements by up to 50–70%.
+
 - **Prioritization (RICE):**
   - **Reach:** 10 (Affects global graphic instances, placeholders, and layouts site-wide)
   - **Impact:** 2.0 (Drastically drops raw asset footprint weight)
@@ -79,6 +88,7 @@ googletag.cmd.push(function () {
 - **Observation:** Scrolling feels sluggish on lower-end devices, accompanied by accelerated mobile battery drain during extended browsing.
 - **The Cause:** Endless news listing loops expand the page depth with thousands of over-nested element nodes, forcing massive computational layout recalculations during client scrolls.
 - **Remediation:** Flatten the markup with Flexbox or CSS Grid layouts, and implement virtual scrolling techniques to prevent rendering items outside the active layout viewport.
+
 - **Prioritization (RICE):**
   - **Reach:** 5 (Hits long-form list feeds and endless news rows)
   - **Impact:** 2.0 (Noticeably clears scrolling render delays)
@@ -91,9 +101,23 @@ googletag.cmd.push(function () {
 - **Observation:** Content modules display an asynchronous queuing delay, loading sequentially over the network instead of concurrently.
 - **The Cause:** Core and secondary page assets are distributed across various tracking and script domains without connection pooling, incurring heavy handshake penalties over legacy connection frameworks.
 - **Remediation:** Enforce HTTP/2 or HTTP/3 multiplexing standards across internal asset storage nodes, and proxy high-frequency third-party tracking endpoints through local edge gateways.
+
 - **Prioritization (RICE):**
   - **Reach:** 10 (Applies globally to all network asset handshakes)
   - **Impact:** 1.0 (Clears queuing blocks on slower client infrastructure)
   - **Confidence:** 100% (Server handshake protocol metrics are cleanly observable)
   - **Effort:** 1 (Handled at the server network configuration level)
+  - **RICE Score:** 10.00
+
+### Finding C7: Mobile Largest Contentful Paint (LCP) Failure via Throttled Media Handshakes
+
+- **Observation:** The Largest Contentful Paint (LCP) degrades significantly under mobile emulation, skyrocketing from a clean 2.2 seconds on desktop to a critical red threshold of 11.5 seconds on the homepage.
+- **The Cause:** When subject to a 150ms round-trip latency network simulation, the server path experiences a heavy cumulative network load. The rendering engine incurs a severe element render delay (over 1.5 seconds) and a resource load delay (900ms) waiting to discover, fetch, and evaluate non-priority scripts before drawing the primary `.mp4` video block or high-resolution editorial headers.
+- **Remediation:** Apply `fetchpriority="high"` directly to the critical upper viewport media nodes, introduce mobile-specific eager layout triggers, and programmatically strip unoptimized tracking wrappers on client connections identified with mobile hardware constraints.
+
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Improves the initial perception of the website for 100% of mobile users)
+  - **Impact:** 3.0 (Resolves a critical 11.5-second core web vital threshold failure)
+  - **Confidence:** 100% (Confirmed explicitly by Lighthouse LCP breakdown metrics)
+  - **Effort:** 3 (Requires altering layout prioritization hints and asset handling scripts)
   - **RICE Score:** 10.00
