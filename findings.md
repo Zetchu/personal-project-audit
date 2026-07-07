@@ -32,7 +32,7 @@
 
 - **Observation:** Background layout pathways stutter or freeze due to unhandled console exceptions, reducing user interaction predictability.
 - **The Cause:** Main document scripts make synchronous layout calls to the Google Publisher Tag platform (_googletag_) before the asset has arrived over the wire, causing _googletag.pubads_ to return as _undefined_.
--
+- **Remediation:** Wrap the logic in an asynchronous command push queue wrapper:
 
 ```javascript
 window.googletag = window.googletag || { cmd: [] };
@@ -54,7 +54,7 @@ googletag.cmd.push(function () {
 
 - **Observation:** Large byte loads lengthen overall Largest Contentful Paint (LCP) performance markers.
 - **The Cause:** Source image assets are served at full editorial resolutions far higher than their layout containers require. For instance, _img.img-responsive_ targets transfer a 688x378 pixel raw canvas object, only to be instantaneously downscaled to a 557x306 pixel layout box profile.
-- **Remediation:** Implement responsive source declarations (_srcset_ / ) matching the standard front-end grid container layout breaks to eliminate unnecessary downscaling work.
+- **Remediation:** Implement responsive source declarations (`srcset` / `<picture>`) matching the standard front-end grid container layout breaks to eliminate unnecessary downscaling work.
 - **Prioritization (RICE):**
   - **Reach:** 5 (Concentrated heavily on core dynamic article layouts and feeds)
   - **Impact:** 2.0 (Directly impacts visual metrics and byte weight)
