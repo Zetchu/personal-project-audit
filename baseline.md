@@ -91,3 +91,19 @@ This approach is maintained as the true engineering baseline because it represen
 - **Paint Layer Explosion:** The rendering engine creates over 150 distinct paint layers.
 - **Forced Layering:** Many of these layers are artificially forced by the framework applying `transform: translate3d(0,0,0)` and `will-change: transform` to generic article card wrappers in an attempt to hardware-accelerate them, which instead exhausts GPU memory.
 - **Animation Triggers:** The sticky header and breaking news ticker exhibit first-frame jank. The performance panel shows these animations are driven by manipulating `top`, `height`, and `padding` properties (which trigger expensive Layout and Paint cycles) rather than utilizing compositing-only properties.
+
+## Rendering Strategy Analysis
+
+The Index.hr platform utilizes a hybrid rendering architecture, blending Server-Side Rendering (SSR) for core editorial delivery with Client-Side Rendering (CSR) for advertising modules and dynamic user features.
+
+### Rendering Strategies by Page Type
+
+1. **Domain Homepage & News Articles (SSR + Heavy Client Hydration)**
+   - **Strategy:** The backend server pre-renders the HTML shell and text (SSR) and delivers it over the wire. Once the browser parses this document, a monolithic client-side JavaScript bundle (`mobile-bundle.min.js`) executes to hydrate the page, attaching state, event listeners, and interactive UI components[cite: 15].
+   - **User Impact & Tradeoffs:** SSR is excellent for SEO and ensures the text is visible quickly (FCP at 4.3s). However, the tradeoff is the "uncanny valley" effect: the user can see the news article, but the massive hydration payload completely locks the main thread, making the page unresponsive to scrolling or tapping for several seconds[cite: 15].
+   - **Assessment:** While SSR is mandatory for a news publication, monolithic hydration is a poor choice. A better architectural fit would be an **Islands Architecture** (often natively supported by frameworks like Astro, Svelte, or Vue), which allows developers to hydrate only isolated interactive widgets while keeping the main editorial text completely static and unburdened by JavaScript.
+
+2. **Programmatic Advertising & Third-Party Analytics (Client-Side Rendering — CSR)**
+   - **Strategy:** All ad slots (Google GPT, Teads, Criteo) and third-party widgets are rendered entirely on the client side[cite: 15]. The server sends empty `<div>` containers, and JavaScript fetches the ad data and injects the iframes/DOM nodes at runtime.
+   - **User Impact & Tradeoffs:** This defers the heavy lifting to the user's device. While it saves server costs, the late-stage CSR injection triggers massive layout thrashing and pushes the Largest Contentful Paint (LCP) out to a staggering 15.3 seconds on mobile connections[cite: 15].
+   - **Assessment:** CSR is the only viable option for real-time programmatic bidding. However, executing these CSR injections synchronously during the critical load path is highly detrimental. They must be deferred via Intersection Observers until after the primary SSR content is stable.

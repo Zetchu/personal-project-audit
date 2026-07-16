@@ -159,3 +159,27 @@
   - **Confidence:** 100% (Verified via the DevTools Layers panel and Paint Profiler)
   - **Effort:** 1 (Fast CSS cleanup task)
   - **RICE Score:** 10.00
+
+### Finding C13: Monolithic Client-Side Hydration on SSR Templates (The "Uncanny Valley")
+
+- **Observation:** After the server delivers the initial HTML markup, the browser is forced to parse and execute a 627 KB JavaScript bundle to hydrate the page[cite: 15], causing the main thread to freeze.
+- **The Cause:** The frontend framework attempts to hydrate the entire DOM tree simultaneously rather than selectively booting up interactive components.
+- **Remediation:** Transition away from full-page hydration toward an Islands Architecture. Utilizing targeted component state management strategies—such as those natively handled by frameworks like Svelte or Vue—allows you to isolate and hydrate only the necessary interactive widgets (e.g., comment sections, navigation menus) while leaving the heavy article text as pure, un-hydrated HTML.
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Impacts 100% of mobile sessions)
+  - **Impact:** 8 (Recovers massive main-thread CPU capacity and slashes TBT)
+  - **Confidence:** 9 (A standard architectural fix for modern SSR applications)
+  - **Effort:** 3 (Requires a significant refactor of the underlying frontend framework)
+  - **RICE Score:** 240.00
+
+### Finding C14: Render-Blocking CSR Advertisement Injections
+
+- **Observation:** Client-side rendered (CSR) ad networks and widgets are fetching and injecting DOM nodes synchronously during the initial page load, directly contributing to the 15.3s LCP[cite: 15].
+- **The Cause:** The scripts responsible for rendering the third-party iframes (e.g., Teads, Rubicon)[cite: 15] are prioritized in the critical rendering path instead of being deferred.
+- **Remediation:** Isolate all CSR component rendering from the initial paint cycle. Wrap ad-slot generation functions in `requestIdleCallback` or Intersection Observers so the client only renders heavy third-party DOM nodes when the user actually scrolls near them.
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Ad scripts execute on all page routes)
+  - **Impact:** 9 (Directly resolves late-stage layout shifts and LCP delays)
+  - **Confidence:** 10 (Verified by Lighthouse network waterfall traces)
+  - **Effort:** 6 (Can be managed via Google Tag Manager or localized script adjustments)
+  - **RICE Score:** 150.00
