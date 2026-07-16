@@ -48,3 +48,27 @@ An intentional performance drop was observed during the Incognito session runs, 
 2. **Volatile Memory Compilation:** The unthrottled browser process is forced to parse, interpret, and compile the massive 5.29 MB client-side scripting bundle entirely from scratch within volatile memory layers (RAM) on the main execution thread.
 
 This approach is maintained as the true engineering baseline because it represents the authentic, unprimed worst-case "cold start" visitor pathway on mobile networks.
+
+## Bundle & Asset Architecture Profile
+
+### JavaScript Bundling Strategy
+
+- **Architecture:** Monolithic Single Bundle.
+- **Analysis:** The platform delivers its core logic via a massive single file (`mobile-bundle.min.js`) weighing **627 KB** (uncompressed)[cite: 16]. This is an anti-pattern for a modern, multi-route news application. It forces the mobile browser to download, parse, and compile code for features and routes the user has not yet interacted with.
+- **Source Maps:** Missing. The production build does not expose `.map` files for the core JavaScript bundle, obscuring error tracking and performance profiling[cite: 16].
+
+### CSS Bundling Strategy
+
+- **Architecture:** Monolithic Single Bundle.
+- **Analysis:** Styling is shipped via a single `mobile-bundle.min.css` file weighing **612 KB** (uncompressed)[cite: 16]. Delivering over half a megabyte of CSS upfront causes severe render-blocking, as the browser must construct the entire CSSOM before painting the first pixel. Route-splitting or critical-CSS extraction is currently absent.
+
+### Image Delivery Pipeline
+
+- **Architecture:** Dynamic CDN Resizing.
+- **Analysis:** The image pipeline is highly optimized and represents a correct architectural decision. Images are successfully transformed into next-gen formats (`image/webp`) and are requested with explicit dimensional constraints (e.g., `?width=130&height=75&mode=crop`)[cite: 16]. The full-resolution master files are correctly shielded from the client, saving massive amounts of mobile bandwidth.
+
+### Third-Party Resource Overhead
+
+- **Tools Identified:** Teads (Video Ads), Google DoubleClick/GPT, Rubicon, Criteo, Facebook SDK, Parse.ly, Kameleoon, Didomi, Permutive[cite: 16].
+- **Loading Strategy:** Highly synchronous and render-blocking. Most trackers are injected directly into the critical path rather than being lazily evaluated.
+- **Metric Impact:** Third-party scripts are responsible for catastrophic CPU blocking. The Teads video ad script (`s8t.teads.tv`) alone monopolizes the main thread for an incredible **18.2 seconds** of CPU time[cite: 16].

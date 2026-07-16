@@ -81,3 +81,45 @@
 - **How it affects users:** Page layout navigation paradigms, textual grids, and primary layout lines remain clean and perfectly legible without causing accidental touches on nearby elements.
 - **Metric(s) affected:** Cumulative Layout Shift (CLS - protected at an exceptional **0.028** rating).
 - **The Cause:** The styling structure features highly mature CSS fluid breakpoint rules. Elements gracefully collapse vertically into single-column structures for tiny mobile screens, keeping visual items from popping around dynamically as ad containers load.
+
+### Finding 7: Monolithic JavaScript and CSS Bundling (Missing Code Splitting)
+
+- **How it affects users:** The browser is forced to download and process over 1.2 MB of raw code before the site becomes usable, severely draining mobile batteries and freezing the screen.
+- **Metric(s) affected:** Time to Interactive (TTI), Total Blocking Time (TBT), and First Contentful Paint (FCP).
+- **The Cause:** The build pipeline merges all styles and scripts into two giant files (`mobile-bundle.min.js` and `mobile-bundle.min.css`)[cite: 16]. Because the browser must parse every line of CSS and JS before proceeding, the inclusion of code meant for entirely different pages blocks the current page from rendering.
+- **The Solution:** Implement route-based and component-based code splitting in the bundler (e.g., Webpack or Vite). Extract "Critical CSS" to inline in the `<head>` for immediate painting, and lazy-load the remaining JavaScript chunks only when the user navigates to those specific routes or interacts with those components.
+
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Impacts 100% of mobile visitors)
+  - **Impact:** 8 (Significantly reduces the initial parsing bottleneck)
+  - **Confidence:** 9 (Code-splitting is a proven web performance standard)
+  - **Effort:** 6 (Requires refactoring the CI/CD build process and module imports)
+  - **RICE Score:** 120.00
+
+### Finding 8: Catastrophic Third-Party CPU Monopolization (Teads.tv)
+
+- **How it affects users:** The device completely locks up upon page load. Users cannot scroll, open menus, or tap articles because the device's processor is hijacked by background advertising scripts.
+- **Metric(s) affected:** Time to Interactive (TTI) and Total Blocking Time (TBT).
+- **The Cause:** Heavy third-party advertising SDKs are being initialized immediately upon page load. Specifically, the Teads video ad tracker (`s8t.teads.tv/sdk`) consumes **18.2 seconds** of main-thread CPU time to evaluate and compile its scripts[cite: 16].
+- **The Solution:** Defer or lazy-load all rich-media advertising SDKs. Wrap the Teads and DoubleClick initialization scripts in an interaction observer, firing them only after the user scrolls or after the window `load` event completes, freeing the main thread for the actual journalism content.
+
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Hits all users who are served this ad network)
+  - **Impact:** 10 (Recovers up to 18 seconds of lost CPU time)
+  - **Confidence:** 10 (Explicitly isolated in the Lighthouse bootup-time diagnostic)
+  - **Effort:** 5 (Requires tag manager adjustments and lazy-loading logic)
+  - **RICE Score:** 200.00
+
+### Finding 9: Missing JavaScript Source Maps in Production
+
+- **How it affects users:** While invisible to the end-user, this creates a major bottleneck for the engineering team, slowing down the detection and resolution of frontend crashes that ruin the reader experience.
+- **Metric(s) affected:** Mean Time to Resolution (MTTR) for bug fixes.
+- **The Cause:** The production bundle `mobile-bundle.min.js` is minified and obfuscated to save space, but the corresponding `.map` file is not generated or exposed[cite: 16]. When an error occurs in the user's browser, the stack trace points to unreadable, minified code.
+- **The Solution:** Configure the build tool to output source maps and upload them directly to the team's error-tracking software (e.g., Sentry) during the CI/CD deployment phase. This keeps the maps hidden from the public but available for performance and crash profiling.
+
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Enhances telemetry across all site errors)
+  - **Impact:** 4 (Improves developer velocity rather than direct rendering speed)
+  - **Confidence:** 10 (Lighthouse directly flags this missing asset)
+  - **Effort:** 2 (Simple boolean toggle in the bundler configuration)
+  - **RICE Score:** 200.00
