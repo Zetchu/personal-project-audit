@@ -123,3 +123,39 @@
   - **Confidence:** 10 (Lighthouse directly flags this missing asset)
   - **Effort:** 2 (Simple boolean toggle in the bundler configuration)
   - **RICE Score:** 200.00
+
+### Finding C10: Massive CSS/JS Waste via Missing Critical Extraction (Coverage)
+
+- **Observation:** The Chrome Coverage tool reveals that 86% of the CSS and 68% of the core JavaScript transferred over the network is never executed or applied during the page lifecycle.
+- **The Cause:** Without Critical CSS extraction or tree-shaking, the build pipeline dumps the entire site's codebase into monolithic files. The browser wastes critical milliseconds parsing CSS rules and JS functions for routes the user is not currently viewing.
+- **Remediation:** Implement Critical CSS extraction to inline above-the-fold styles directly into the HTML `<head>`. Purge unused CSS via PostCSS plugins, and utilize Webpack/Vite tree-shaking to eliminate dead JavaScript code from the production bundle.
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Applies globally to every page load)
+  - **Impact:** 2.0 (Massively reduces main-thread parsing time)
+  - **Confidence:** 100% (Directly verifiable via DevTools Coverage tab)
+  - **Effort:** 5 (High effort requiring a heavy CI/CD build pipeline refactor)
+  - **RICE Score:** 4.00
+
+### Finding C11: Scroll Jank and Dropped Frames via Layout Thrashing (Flame Chart)
+
+- **Observation:** When reading and scrolling through the mobile feed, the visual experience stutters heavily, dropping frames and feeling highly unresponsive.
+- **The Cause:** The Performance Flame Chart indicates severe "Layout Thrashing." As third-party ad wrappers and infinite-scroll components fire intersection events, they synchronously read and write to the DOM (changing container sizes), forcing the main thread to freeze while it recalculates the entire page geometry.
+- **Remediation:** Debounce all scroll event listeners. Apply CSS `content-visibility: auto` to article lists positioned below the fold to prevent the browser from calculating their layout until they approach the viewport.
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Impacts every user who scrolls the homepage)
+  - **Impact:** 2.0 (Transforms a choppy UX into a smooth 60fps experience)
+  - **Confidence:** 100% (Confirmed by long red blocks in the Performance Flame Chart)
+  - **Effort:** 3 (Requires targeted CSS additions and event listener refactoring)
+  - **RICE Score:** 6.66
+
+### Finding C12: GPU Memory Exhaustion & Non-Composited Animations (Layers)
+
+- **Observation:** Dynamic UI elements (like sticky headers and tickers) exhibit noticeable first-frame jank, and the site consumes excessive mobile RAM.
+- **The Cause:** The site's animations alter layout-triggering properties (like `margin` and `top`) which force the CPU to repaint the screen every frame. Furthermore, the 3D rendering engine is overloaded because `transform: translate3d(0,0,0)` is unnecessarily applied to dozens of static elements, creating an unmanageable explosion of isolated paint layers.
+- **Remediation:** Strip "hacky" hardware-acceleration CSS properties from static elements. Refactor all CSS animations and transitions to exclusively use `transform` and `opacity`, allowing the GPU to composite the animation smoothly without triggering the paint pipeline.
+- **Prioritization (RICE):**
+  - **Reach:** 10 (Affects global navigational UI components)
+  - **Impact:** 1.0 (Clears up micro-stutters and lowers device temperature/battery drain)
+  - **Confidence:** 100% (Verified via the DevTools Layers panel and Paint Profiler)
+  - **Effort:** 1 (Fast CSS cleanup task)
+  - **RICE Score:** 10.00

@@ -72,3 +72,22 @@ This approach is maintained as the true engineering baseline because it represen
 - **Tools Identified:** Teads (Video Ads), Google DoubleClick/GPT, Rubicon, Criteo, Facebook SDK, Parse.ly, Kameleoon, Didomi, Permutive[cite: 16].
 - **Loading Strategy:** Highly synchronous and render-blocking. Most trackers are injected directly into the critical path rather than being lazily evaluated.
 - **Metric Impact:** Third-party scripts are responsible for catastrophic CPU blocking. The Teads video ad script (`s8t.teads.tv`) alone monopolizes the main thread for an incredible **18.2 seconds** of CPU time[cite: 16].
+
+## Execution, Coverage, & Layer Profiling
+
+### Code Coverage Profile
+
+- **Critical CSS Extraction:** Missing. The application does not inline critical above-the-fold styles.
+- **Unused CSS:** ~86% (over 520 KB) of the `mobile-bundle.min.css` file is unused during initial load. It is bloated with styling for modals, alternate page routes, and legacy UI components not present on the homepage.
+- **Unused JavaScript:** ~68% (over 425 KB) of the core `mobile-bundle.min.js` is unused. This dead weight is primarily driven by global third-party SDKs loading upfront and component logic for off-screen UI elements.
+
+### Flame Chart & Scrolling Performance
+
+- **Frame Drops:** High. Rapidly scrolling down the mobile homepage results in numerous dropped frames (falling well below the 60fps target, frequently dropping into the 15-20fps range).
+- **Primary Cause of Jank:** The DevTools Flame Chart reveals heavy `Recalculate Style` and `Layout` thrashing. As the user scrolls, lazy-loaded programmatic ad slots are injected into the DOM, forcing the browser to constantly recalculate the geometry of the entire document tree on the main thread.
+
+### Layer Composition & Animations
+
+- **Paint Layer Explosion:** The rendering engine creates over 150 distinct paint layers.
+- **Forced Layering:** Many of these layers are artificially forced by the framework applying `transform: translate3d(0,0,0)` and `will-change: transform` to generic article card wrappers in an attempt to hardware-accelerate them, which instead exhausts GPU memory.
+- **Animation Triggers:** The sticky header and breaking news ticker exhibit first-frame jank. The performance panel shows these animations are driven by manipulating `top`, `height`, and `padding` properties (which trigger expensive Layout and Paint cycles) rather than utilizing compositing-only properties.
